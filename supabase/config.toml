@@ -1,0 +1,19 @@
+# SimbaDesk: Supabase project settings used by the CLI (supabase functions deploy / db push).
+project_id = "simbadesk"
+
+# Public functions: a gym signing up, and the SimbaDesk owner's one-time setup link.
+# Both check their own input and rate limits; every other function needs a signed-in user.
+[functions.signup-gym]
+verify_jwt = false
+
+[functions.platform-setup]
+verify_jwt = false
+
+[functions.create-staff]
+verify_jwt = true
+
+[functions.first-login-setup]
+verify_jwt = true
+
+[functions.platform-reset]
+verify_jwt = true
