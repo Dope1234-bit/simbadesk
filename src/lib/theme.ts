@@ -3,32 +3,40 @@ import type { CSSProperties } from 'react'
 /** Gym colours: every gym picks a main colour and a second colour, and the whole app is drawn in them.
  *  The shades are worked out here so text always stays readable, whatever two colours the gym picks. */
 
-export interface Palette { name: string; primary: string; secondary: string }
+export type PaletteGroup = 'Bold and dark' | 'Strong colour' | 'Soft and wellness' | 'Classic'
+export interface Palette { name: string; primary: string; secondary: string; group: PaletteGroup }
 
-/** Ready-made pairs. A gym can also pick any two colours of its own. */
+/** Ready-made pairs, picked to look good on a gym sign, a T-shirt and a phone screen. A gym can also mix any two colours. */
 export const PALETTES: Palette[] = [
-  { name: 'Midnight and lion gold', primary: '#0B1A33', secondary: '#FFB81C' },
-  { name: 'Black and orange', primary: '#111827', secondary: '#F97316' },
-  { name: 'Charcoal and lime', primary: '#1F2937', secondary: '#A3E635' },
-  { name: 'Navy and gold', primary: '#0B3D91', secondary: '#F5B700' },
-  { name: 'Green and yellow', primary: '#14532D', secondary: '#FACC15' },
-  { name: 'Red and black', primary: '#B91C1C', secondary: '#111827' },
-  { name: 'Graphite and cyan', primary: '#27272A', secondary: '#22D3EE' },
-  { name: 'Slate and mint', primary: '#334155', secondary: '#6EE7B7' },
-  { name: 'Charcoal and yellow', primary: '#262626', secondary: '#FDE047' },
-  { name: 'Charcoal and coral', primary: '#292524', secondary: '#FB7185' },
-  { name: 'Navy and lime', primary: '#172554', secondary: '#A3E635' },
-  { name: 'Forest and lime', primary: '#064E3B', secondary: '#BEF264' },
-  { name: 'Midnight and teal', primary: '#0F172A', secondary: '#2DD4BF' },
-  { name: 'Purple and gold', primary: '#5B21B6', secondary: '#FBBF24' },
-  { name: 'Plum and lime', primary: '#4A044E', secondary: '#A3E635' },
-  { name: 'Teal and coral', primary: '#0F766E', secondary: '#FB7185' },
-  { name: 'Maroon and cream', primary: '#7F1D1D', secondary: '#FDE68A' },
-  { name: 'Royal blue and red', primary: '#1D4ED8', secondary: '#DC2626' },
-  { name: 'Brown and sand', primary: '#78350F', secondary: '#FCD34D' },
-  { name: 'Pink and navy', primary: '#BE185D', secondary: '#1E3A8A' },
-  { name: 'Sky and white', primary: '#0369A1', secondary: '#E0F2FE' },
+  { group: 'Bold and dark', name: 'Midnight and lion gold', primary: '#0B1A33', secondary: '#FFB81C' },
+  { group: 'Bold and dark', name: 'Black and blaze', primary: '#0A0A0A', secondary: '#FF6B00' },
+  { group: 'Bold and dark', name: 'Black and volt', primary: '#0B0B0F', secondary: '#D4FF00' },
+  { group: 'Bold and dark', name: 'Charcoal and red', primary: '#18181B', secondary: '#EF2B2D' },
+  { group: 'Bold and dark', name: 'Graphite and ice', primary: '#1E2229', secondary: '#00D1FF' },
+  { group: 'Bold and dark', name: 'Gunmetal and lime', primary: '#1F2A30', secondary: '#9BE15D' },
+  { group: 'Strong colour', name: 'Royal blue and gold', primary: '#1338BE', secondary: '#FFC727' },
+  { group: 'Strong colour', name: 'Crimson and black', primary: '#B3121D', secondary: '#111111' },
+  { group: 'Strong colour', name: 'Zim green and gold', primary: '#0B6B3A', secondary: '#FFD100' },
+  { group: 'Strong colour', name: 'Purple and lime', primary: '#4C1D95', secondary: '#B9F227' },
+  { group: 'Strong colour', name: 'Teal and coral', primary: '#0E5E6F', secondary: '#FF7A59' },
+  { group: 'Strong colour', name: 'Navy and coral', primary: '#1B2A4A', secondary: '#FF6F61' },
+  { group: 'Soft and wellness', name: 'Plum and blush', primary: '#4A1942', secondary: '#F7A1C4' },
+  { group: 'Soft and wellness', name: 'Mauve and peach', primary: '#5B3A55', secondary: '#FFB38A' },
+  { group: 'Soft and wellness', name: 'Ocean and mint', primary: '#0B4F6C', secondary: '#7BE0AD' },
+  { group: 'Soft and wellness', name: 'Sage and sand', primary: '#2F4A3A', secondary: '#E9C46A' },
+  { group: 'Soft and wellness', name: 'Berry and rose', primary: '#7A1F4B', secondary: '#FFC2D4' },
+  { group: 'Soft and wellness', name: 'Lavender night', primary: '#2E2A5A', secondary: '#C3B5FF' },
+  { group: 'Classic', name: 'Maroon and gold', primary: '#6B0F1A', secondary: '#F2C14E' },
+  { group: 'Classic', name: 'Forest and cream', primary: '#1B4332', secondary: '#F1E3B5' },
+  { group: 'Classic', name: 'Coffee and copper', primary: '#3E2723', secondary: '#E08E45' },
+  { group: 'Classic', name: 'Slate and sky', primary: '#263445', secondary: '#5EC8F2' },
+  { group: 'Classic', name: 'Black and white', primary: '#111111', secondary: '#F5F5F5' },
+  { group: 'Classic', name: 'Navy and red', primary: '#14213D', secondary: '#E63946' },
 ]
+export const PALETTE_GROUPS: PaletteGroup[] = ['Bold and dark', 'Strong colour', 'Soft and wellness', 'Classic']
+/** Single colours for mixing your own pair. */
+export const MAIN_COLOURS = ['#0B1A33', '#0A0A0A', '#1E2229', '#1338BE', '#0E5E6F', '#0B6B3A', '#4C1D95', '#4A1942', '#B3121D', '#6B0F1A', '#3E2723', '#263445']
+export const ACCENT_COLOURS = ['#FFB81C', '#FF6B00', '#D4FF00', '#EF2B2D', '#00D1FF', '#9BE15D', '#FFD100', '#FF7A59', '#F7A1C4', '#7BE0AD', '#C3B5FF', '#F5F5F5']
 export const DEFAULT_PRIMARY = '#0B1A33'
 export const DEFAULT_SECONDARY = '#FFB81C'
 

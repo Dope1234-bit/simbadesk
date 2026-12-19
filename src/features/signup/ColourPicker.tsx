@@ -1,5 +1,5 @@
 import { Icon } from '../../components/icons'
-import { PALETTES, contrast, isHex, themeStyle } from '../../lib/theme'
+import { ACCENT_COLOURS, MAIN_COLOURS, PALETTE_GROUPS, PALETTES, contrast, isHex, themeStyle } from '../../lib/theme'
 
 /** The gym's two colours: pick a ready-made pair or any two colours, and see the app in them straight away. */
 export function ColourPicker({ primary, secondary, name, onChange }: { primary: string; secondary: string; name: string; onChange: (p: string, s: string) => void }) {
@@ -10,19 +10,12 @@ export function ColourPicker({ primary, secondary, name, onChange }: { primary: 
         <p className="text-sm font-semibold text-strong">Gym colours</p>
         <p className="text-xs">The whole app, receipts, the sign-in page and your join page use them.</p>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Colour pairs">
-        {PALETTES.map((p) => {
-          const on = p.primary.toLowerCase() === primary.toLowerCase() && p.secondary.toLowerCase() === secondary.toLowerCase()
-          return (
-            <button key={p.name} type="button" role="radio" aria-checked={on} onClick={() => onChange(p.primary, p.secondary)}
-              className={`flex items-center gap-2 rounded-xl border-2 bg-white p-2 text-left text-xs font-semibold text-strong ${on ? 'border-strong' : 'border-[#DCE4EF]'}`}>
-              <span className="flex shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
-                <span className="h-8 w-6" style={{ background: p.primary }} /><span className="h-8 w-4" style={{ background: p.secondary }} />
-              </span>
-              {p.name}
-            </button>
-          )
-        })}
+      <PaletteGrid primary={primary} secondary={secondary} onChange={onChange} />
+      <div className="flex flex-col gap-3 rounded-2xl bg-surface p-3">
+        <p className="text-sm font-semibold text-strong">Or mix your own</p>
+        <SwatchRow label="Main colour" colours={MAIN_COLOURS} value={primary} onPick={(c) => onChange(c, secondary)} />
+        <SwatchRow label="Second colour" colours={ACCENT_COLOURS} value={secondary} onPick={(c) => onChange(primary, c)} />
+        <p className="text-xs">Need your exact logo colours? Use the colour boxes below.</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex items-center gap-3 rounded-xl border border-[#DCE4EF] bg-white p-2 text-sm font-semibold text-strong">
@@ -36,6 +29,50 @@ export function ColourPicker({ primary, secondary, name, onChange }: { primary: 
       </div>
       {same && <p className="rounded-xl bg-warn-bg p-2 text-xs font-medium text-warn">These two colours look almost the same. Pick a second colour that stands out from the main one.</p>}
       <Preview primary={primary} secondary={secondary} name={name} />
+    </div>
+  )
+}
+
+/** Ready-made pairs in groups, each tile drawn like a little app screen. */
+export function PaletteGrid({ primary, secondary, onChange, compact = false }: { primary: string; secondary: string; onChange: (p: string, s: string) => void; compact?: boolean }) {
+  return (
+    <div className="flex flex-col gap-4" role="radiogroup" aria-label="Colour pairs">
+      {PALETTE_GROUPS.map((g) => (
+        <div key={g}>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-[#6B7A90]">{g}</p>
+          <div className={`grid gap-2 ${compact ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'}`}>
+            {PALETTES.filter((p) => p.group === g).map((p) => {
+              const on = p.primary.toLowerCase() === primary.toLowerCase() && p.secondary.toLowerCase() === secondary.toLowerCase()
+              return (
+                <button key={p.name} type="button" role="radio" aria-checked={on} aria-label={p.name} onClick={() => onChange(p.primary, p.secondary)}
+                  className={`relative overflow-hidden rounded-xl bg-white text-left transition-transform active:scale-95 ${on ? 'ring-[3px] ring-strong ring-offset-2' : 'ring-1 ring-[#E3E9F2]'}`}>
+                  <span className="block h-14 p-2" style={{ background: p.primary }} aria-hidden="true">
+                    <span className="block h-2 w-10 rounded-full bg-white/80" />
+                    <span className="mt-2 inline-block rounded-md px-2 py-1 text-[10px] font-extrabold" style={{ background: p.secondary, color: contrast('#111827', p.secondary) >= contrast('#FFFFFF', p.secondary) ? '#111827' : '#FFFFFF' }}>GO</span>
+                  </span>
+                  <span className="block h-1.5" style={{ background: p.secondary }} aria-hidden="true" />
+                  <span className="block px-2 py-1.5 text-[11px] font-semibold leading-tight text-strong">{p.name}</span>
+                  {on && <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-strong"><Icon name="check" className="h-3.5 w-3.5" /></span>}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SwatchRow({ label, colours, value, onPick }: { label: string; colours: string[]; value: string; onPick: (c: string) => void }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-semibold text-strong">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {colours.map((c) => (
+          <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={c.toLowerCase() === value.toLowerCase()} onClick={() => onPick(c)}
+            className={`h-9 w-9 rounded-full border border-black/10 transition-transform active:scale-90 ${c.toLowerCase() === value.toLowerCase() ? 'ring-[3px] ring-strong ring-offset-2' : ''}`} style={{ background: c }} />
+        ))}
+      </div>
     </div>
   )
 }

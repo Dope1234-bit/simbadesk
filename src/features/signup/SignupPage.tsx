@@ -7,7 +7,7 @@ import { gymCodeAvailable, signupGym } from '../../lib/api'
 import { cleanCode, PRODUCT, saveGymCode } from '../../lib/gym'
 import { LogoMark } from '../../components/brand'
 import { PALETTES, themeStyle } from '../../lib/theme'
-import { Preview } from './ColourPicker'
+import { PaletteGrid, Preview } from './ColourPicker'
 import { Big } from '../../components/BigInput'
 
 const ERR: Record<string, string> = {
@@ -140,15 +140,8 @@ export function SignupPage() {
           </Q>}
 
           {s === 'colours' && <Q title="Pick your gym colours" sub="The whole app and your join page take these colours. You can change them any time.">
-            <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Gym colours">
-              {PALETTES.map((p) => (
-                <button key={p.name} type="button" role="radio" aria-checked={p === pal} aria-label={p.name} onClick={() => setPal(p)}
-                  className={`flex h-12 overflow-hidden rounded-xl ring-offset-2 transition-transform active:scale-95 ${p === pal ? 'ring-[3px] ring-strong' : 'ring-1 ring-[#E3E9F2]'}`}>
-                  <span className="flex-[3]" style={{ background: p.primary }} /><span className="flex-[2]" style={{ background: p.secondary }} />
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-center text-sm font-semibold text-strong">{pal.name}</p>
+            <PaletteGrid compact primary={pal.primary} secondary={pal.secondary} onChange={(p, c) => setPal(PALETTES.find((x) => x.primary === p && x.secondary === c) ?? { ...pal, primary: p, secondary: c })} />
+            <p className="mt-3 text-center text-sm font-semibold text-strong">{pal.name} · mix your own any time in Gym settings</p>
             <Preview primary={pal.primary} secondary={pal.secondary} name={f.gym_name} className="mt-3" />
           </Q>}
 
