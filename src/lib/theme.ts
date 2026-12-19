@@ -7,6 +7,7 @@ export interface Palette { name: string; primary: string; secondary: string }
 
 /** Ready-made pairs. A gym can also pick any two colours of its own. */
 export const PALETTES: Palette[] = [
+  { name: 'Midnight and lion gold', primary: '#0B1A33', secondary: '#FFB81C' },
   { name: 'Black and orange', primary: '#111827', secondary: '#F97316' },
   { name: 'Charcoal and lime', primary: '#1F2937', secondary: '#A3E635' },
   { name: 'Navy and gold', primary: '#0B3D91', secondary: '#F5B700' },
@@ -28,8 +29,8 @@ export const PALETTES: Palette[] = [
   { name: 'Pink and navy', primary: '#BE185D', secondary: '#1E3A8A' },
   { name: 'Sky and white', primary: '#0369A1', secondary: '#E0F2FE' },
 ]
-export const DEFAULT_PRIMARY = '#111827'
-export const DEFAULT_SECONDARY = '#F97316'
+export const DEFAULT_PRIMARY = '#0B1A33'
+export const DEFAULT_SECONDARY = '#FFB81C'
 
 const HEX = /^#[0-9a-f]{6}$/i
 export const isHex = (s: unknown): s is string => typeof s === 'string' && HEX.test(s)

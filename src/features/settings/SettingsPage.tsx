@@ -139,7 +139,7 @@ function DoorCard() {
   const [qr, setQr] = useState('')
   const [busy, setBusy] = useState(false)
   const url = doorUrl(gym.door_code)
-  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 560, color: { dark: '#111827', light: '#FFFFFF' } }).then(setQr, () => setQr('')) }, [url])
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 560, color: { dark: '#0B1A33', light: '#FFFFFF' } }).then(setQr, () => setQr('')) }, [url])
   return (
     <Card>
       <h2 className="mb-1 font-bold text-strong">Door check-in poster</h2>

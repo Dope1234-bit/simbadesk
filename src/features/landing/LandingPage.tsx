@@ -69,7 +69,7 @@ export function LandingPage() {
             <h1 className="mt-5 text-[40px] font-black leading-[1.02] tracking-tight sm:text-6xl">Keep members paying.<br /><span className="text-pop">Run the gym from your phone.</span></h1>
             <p className="mt-5 max-w-xl text-lg text-brand-muted">Members, payments, check-ins and the WhatsApp reminders that bring people back, in one simple app your front desk will actually use.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/signup" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-pop px-7 text-base font-extrabold text-on-pop shadow-[0_12px_30px_rgba(249,115,22,0.35)]">Start your 14 days free<Icon name="arrowRight" className="h-5 w-5" /></Link>
+              <Link to="/signup" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-pop px-7 text-base font-extrabold text-on-pop shadow-[0_12px_30px_rgba(255,184,28,0.35)]">Start your 14 days free<Icon name="arrowRight" className="h-5 w-5" /></Link>
               <a href={WA} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-white/20 px-6 text-base font-bold text-white hover:bg-white/10"><Icon name="whatsapp" className="h-5 w-5" />Ask us on WhatsApp</a>
             </div>
             <p className="mt-4 text-sm text-brand-muted">No card needed · From ${Number(list[0].price_usd).toFixed(0)}/month after the trial · Pay by EcoCash</p>

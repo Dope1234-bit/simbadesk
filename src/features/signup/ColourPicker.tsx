@@ -26,11 +26,11 @@ export function ColourPicker({ primary, secondary, name, onChange }: { primary: 
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex items-center gap-3 rounded-xl border border-[#DCE4EF] bg-white p-2 text-sm font-semibold text-strong">
-          <input type="color" value={isHex(primary) ? primary : '#111827'} onChange={(e) => onChange(e.target.value.toUpperCase(), secondary)} className="h-10 w-12 cursor-pointer rounded border-0 bg-transparent" />
+          <input type="color" value={isHex(primary) ? primary : '#0B1A33'} onChange={(e) => onChange(e.target.value.toUpperCase(), secondary)} className="h-10 w-12 cursor-pointer rounded border-0 bg-transparent" />
           <span>Main colour<span className="block font-mono text-xs font-normal text-ink">{primary}</span></span>
         </label>
         <label className="flex items-center gap-3 rounded-xl border border-[#DCE4EF] bg-white p-2 text-sm font-semibold text-strong">
-          <input type="color" value={isHex(secondary) ? secondary : '#F97316'} onChange={(e) => onChange(primary, e.target.value.toUpperCase())} className="h-10 w-12 cursor-pointer rounded border-0 bg-transparent" />
+          <input type="color" value={isHex(secondary) ? secondary : '#FFB81C'} onChange={(e) => onChange(primary, e.target.value.toUpperCase())} className="h-10 w-12 cursor-pointer rounded border-0 bg-transparent" />
           <span>Second colour<span className="block font-mono text-xs font-normal text-ink">{secondary}</span></span>
         </label>
       </div>

@@ -14,7 +14,7 @@ export default defineConfig({
         name: 'SimbaDesk',
         short_name: 'SimbaDesk',
         description: 'Gym management for Zimbabwe: members, payments, check-ins and WhatsApp follow-ups.',
-        theme_color: '#111827',
+        theme_color: '#0B1A33',
         background_color: '#FFFFFF',
         display: 'standalone',
         start_url: '/',
