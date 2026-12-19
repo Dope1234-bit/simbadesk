@@ -1,0 +1,1 @@
+-- simbadesk_08_member_app_offline: see the applied migration in Supabase (supabase_migrations.schema_migrations). Members' app (member_app, member_app_checkin, member_app_link), door code, offline check-in sync (kiosk_roster, checkin_sync, _member_checkin).
