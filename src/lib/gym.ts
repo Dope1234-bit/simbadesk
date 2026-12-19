@@ -30,8 +30,12 @@ export interface Gym {
   trial_ends_at: string
   paid_until: string | null
   onboarded_at: string | null
+  door_code: string
 }
-export const GYM_COLUMNS = 'id,name,slug,tagline,brand_color,brand_color_2,city,address,phone,email,review_link,opening_hours,timezone,currency,templates,plan,status,trial_ends_at,paid_until,onboarded_at'
+export const GYM_COLUMNS = 'id,name,slug,tagline,brand_color,brand_color_2,city,address,phone,email,review_link,opening_hours,timezone,currency,templates,plan,status,trial_ends_at,paid_until,onboarded_at,door_code'
+/** The members' app: each member's own link, and the address the door QR code opens. */
+export const memberAppUrl = (token: string) => `${window.location.origin}/me#t=${token}`
+export const doorUrl = (code: string) => `${window.location.origin}/me?door=${code}`
 
 const KEY = 'sd.gym'
 const CODE_KEY = 'sd.gymCode'

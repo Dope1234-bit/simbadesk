@@ -6,10 +6,10 @@ import { Icon } from '../../components/icons'
 import { memberMessage, PaymentDialog, receiptMessage, StatusBadge, WaButton } from '../../components/member'
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Modal, Notice, ReasonDialog, Select, Textarea, useAsync } from '../../components/ui'
 import { useToast } from '../../components/toast'
-import { checkIn, getMember, memberCheckins, memberFollowups, memberPayments, setMemberArchived, updateMember, voidPayment } from '../../lib/api'
+import { checkIn, getMember, memberAppLink, memberCheckins, memberFollowups, memberPayments, setMemberArchived, updateMember, voidPayment } from '../../lib/api'
 import { describeError } from '../../lib/errors'
 import { ago, dateOnly, dateShort, daysBetween, localToday, money, stateLine, timeOnly } from '../../lib/format'
-import { useGym, type TemplateKey } from '../../lib/gym'
+import { memberAppUrl, useGym, waLink, type TemplateKey } from '../../lib/gym'
 import { GOAL_LABEL, METHOD_LABEL, SOURCE_LABEL, type CheckinResult, type Goal, type Member, type Payment, type Source } from '../../lib/types'
 
 const KIND_LABEL: Record<string, string> = { expiring: 'Renewal reminder', expired: 'Membership ended', inactive: 'Not seen lately', welcome: 'Welcome', day7: 'One week in', review: 'Review request', lead: 'Lead reply', trial: 'Trial reminder', receipt: 'Receipt', birthday: 'Birthday', custom: 'Message' }
@@ -27,7 +27,7 @@ export function MemberPage() {
   const pays = useAsync(() => (manager ? memberPayments(id) : Promise.resolve([] as Payment[])), [id, manager])
   const visits = useAsync(() => memberCheckins(id), [id])
   const sent = useAsync(() => memberFollowups(id), [id])
-  const [dialog, setDialog] = useState<'pay' | 'wa' | 'edit' | 'archive' | null>(null)
+  const [dialog, setDialog] = useState<'pay' | 'wa' | 'edit' | 'archive' | 'app' | null>(null)
   const [voiding, setVoiding] = useState<Payment | null>(null)
   const [checkin, setCheckin] = useState<CheckinResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -70,6 +70,7 @@ export function MemberPage() {
             <Button onClick={() => void doCheckIn()} loading={busy} className="min-h-12"><Icon name="scan" className="h-5 w-5" />Check in</Button>
             {manager && <Button variant="secondary" className="min-h-12" onClick={() => setDialog('pay')}><Icon name="dollar" className="h-5 w-5" />{mem.expires_on ? 'Renew' : 'Take payment'}</Button>}
             <button type="button" onClick={() => setDialog('wa')} className="col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-[#1FA855] px-4 text-sm font-bold text-white sm:col-span-1"><Icon name="whatsapp" className="h-5 w-5" />WhatsApp {first}</button>
+            <button type="button" onClick={() => setDialog('app')} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-[#DCE4EF] bg-white px-4 text-sm font-bold text-brand sm:col-span-3"><Icon name="phone" className="h-4 w-4" />Send {first} the member app</button>
           </div>
         ) : manager && (
           <Button variant="secondary" loading={busy} onClick={async () => { setBusy(true); try { await setMemberArchived(mem.id, false); toast.ok('Member restored'); m.reload() } catch (e) { toast.fail(describeError(e)) } finally { setBusy(false) } }}>Restore member</Button>
@@ -157,6 +158,7 @@ export function MemberPage() {
         </Modal>
       )}
       {dialog === 'pay' && <PaymentDialog member={mem} today={today} onClose={() => setDialog(null)} onDone={() => { reloadAll() }} />}
+      {dialog === 'app' && <AppLinkDialog mem={mem} onClose={() => setDialog(null)} />}
       {dialog === 'wa' && <WaDialog mem={mem} today={today} review={Boolean(gym?.review_link)} onClose={() => { setDialog(null); sent.reload() }} />}
       {dialog === 'edit' && <EditDialog mem={mem} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); m.reload() }} />}
       {dialog === 'archive' && <ReasonDialog title={`Archive ${mem.full_name}`} label="Why? (e.g. moved away, stopped training)" confirmLabel="Archive" minLength={3} danger
@@ -223,6 +225,35 @@ function EditDialog({ mem, onClose, onSaved }: { mem: Member; onClose: () => voi
         {err !== null && <ErrorBox error={err} />}
         <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={busy}>Save</Button></div>
       </form>
+    </Modal>
+  )
+}
+
+/** The member's own app: a personal link sent on WhatsApp. A new link replaces the old one (for a lost phone). */
+function AppLinkDialog({ mem, onClose }: { mem: Member; onClose: () => void }) {
+  const gym = useGym()
+  const [url, setUrl] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null)
+  const first = mem.full_name.split(' ')[0]
+  const text = url ? `Hi ${first}, here is your ${gym?.name ?? 'gym'} member app: ${url}\nOpen it and add it to your home screen. To check in, scan the QR code at the door (works even with no data).` : ''
+  return (
+    <Modal title="Member app" onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm">{first} gets their own app: membership card, days left, visits, and self check-in by scanning the QR code at your door. It works with no data and sends check-ins later.</p>
+        {!url ? (
+          <>
+            <p className="text-xs">Making a new link switches off any link sent before.</p>
+            {err !== null && <ErrorBox error={err} />}
+            <Button loading={busy} onClick={async () => { setBusy(true); setErr(null); try { setUrl(memberAppUrl(await memberAppLink(mem.id))) } catch (e) { setErr(e) } finally { setBusy(false) } }}>Make {first}'s link</Button>
+          </>
+        ) : (
+          <>
+            <p className="break-all rounded-xl bg-surface p-3 font-mono text-xs text-strong">{url}</p>
+            <a href={waLink(mem.phone, text)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-[#1FA855] px-4 text-sm font-bold text-white"><Icon name="whatsapp" className="h-5 w-5" />Send on WhatsApp</a>
+            <Button variant="secondary" onClick={onClose}>Done</Button>
+          </>
+        )}
+      </div>
     </Modal>
   )
 }

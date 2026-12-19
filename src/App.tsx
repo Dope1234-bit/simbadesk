@@ -17,6 +17,7 @@ import { FollowUpsPage } from './features/followups/FollowUpsPage'
 // pages people open less often load on demand, so the first screen arrives faster on mobile data
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })))
 const SignupPage = lazy(() => import('./features/signup/SignupPage').then((m) => ({ default: m.SignupPage })))
+const MemberAppPage = lazy(() => import('./features/memberapp/MemberAppPage').then((m) => ({ default: m.MemberAppPage })))
 const JoinPage = lazy(() => import('./features/join/JoinPage').then((m) => ({ default: m.JoinPage })))
 const PlatformSetupPage = lazy(() => import('./features/platform/PlatformSetupPage').then((m) => ({ default: m.PlatformSetupPage })))
 const PlatformPage = lazy(() => import('./features/platform/PlatformPage').then((m) => ({ default: m.PlatformPage })))
@@ -54,6 +55,8 @@ function AppRoutes() {
   if (!isConfigured) return <div className="mx-auto max-w-lg p-6"><Notice tone="warn">The app is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.</Notice></div>
   // a gym's public join page works for everyone, signed in or not
   if (loc.pathname.startsWith('/join/')) return <Routes><Route path="/join/:code" element={<JoinPage />} /></Routes>
+  // the members' own app: no staff sign-in, works offline once opened
+  if (loc.pathname === '/me') return <MemberAppPage />
   if (loading) return <Loading />
   // a phone that has signed in before skips the landing page and goes to sign-in
   let returning = false

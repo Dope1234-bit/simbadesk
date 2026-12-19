@@ -4,9 +4,10 @@ import { setKioskMode, useAuth } from '../../auth/AuthProvider'
 import { Icon } from '../../components/icons'
 import { LogoMark } from '../../components/brand'
 import { Button, Field, Input, Modal, Spinner } from '../../components/ui'
-import { checkIn, kioskFind } from '../../lib/api'
+import { checkIn, checkinSync, kioskFind, kioskRoster, type RosterEntry, type SyncItem } from '../../lib/api'
+import { cacheGet, cacheSet, isNetworkError, outbox } from '../../lib/outbox'
 import { supabase } from '../../lib/supabase'
-import { dateOnly } from '../../lib/format'
+import { dateOnly, localToday, newKey } from '../../lib/format'
 import { useGym } from '../../lib/gym'
 import type { CheckinResult } from '../../lib/types'
 
@@ -24,6 +25,31 @@ export function KioskPage() {
   const [exit, setExit] = useState(false)
 
   useEffect(() => { setKioskMode(true); return () => setKioskMode(false) }, [])
+  const rosterKey = `sd.kiosk.roster.${gym?.id ?? ''}`
+  const queueKey = `sd.kiosk.outbox.${gym?.id ?? ''}`
+  const [offline, setOffline] = useState(!navigator.onLine)
+  const [pending, setPending] = useState(() => outbox.list<SyncItem>(queueKey).length)
+
+  // keep a copy of the member list on this tablet, and send check-ins made while the network was down
+  useEffect(() => {
+    if (!gym) return
+    let stop = false
+    const refresh = async () => {
+      try { const r = await kioskRoster(); if (!stop) { cacheSet(rosterKey, r); setOffline(false) } } catch (e) { if (isNetworkError(e)) setOffline(true) }
+      const items = outbox.list<SyncItem>(queueKey)
+      if (items.length) {
+        try { const res = await checkinSync(items.slice(0, 200)); outbox.remove<SyncItem>(queueKey, res.map((x) => x.client_id)) } catch { /* try again later */ }
+      }
+      if (!stop) setPending(outbox.list<SyncItem>(queueKey).length)
+    }
+    void refresh()
+    const t = window.setInterval(() => void refresh(), 5 * 60 * 1000)
+    const on = () => { setOffline(false); void refresh() }
+    const off = () => setOffline(true)
+    window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { stop = true; window.clearInterval(t); window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+  }, [gym, rosterKey, queueKey])
+
   // every result clears itself so the next person can start
   useEffect(() => {
     if (view.kind === 'type' || view.kind === 'pick') return
@@ -31,9 +57,31 @@ export function KioskPage() {
     return () => window.clearTimeout(t)
   }, [view])
 
+  /** No network: check against the saved member list and keep the check-in to send later. Unpaid members still go to the desk. */
+  const finishOffline = (m: Match) => {
+    setOffline(true)
+    const paid = !!m.expires_on && m.expires_on >= localToday()
+    const base = { member: m.name, member_no: m.member_no, expires_on: m.expires_on, paid } as const
+    if (!paid) { setView({ kind: 'done', r: { ...base, status: m.expires_on ? 'expired' : 'no_membership' }, name: m.name }); return }
+    const lastKey = `sd.kiosk.last.${m.id}`
+    const last = cacheGet<string>(lastKey)
+    if (last && Date.now() - new Date(last).getTime() < 2 * 3600 * 1000) { setView({ kind: 'done', r: { ...base, status: 'already', at: last }, name: m.name }); return }
+    const at = new Date().toISOString()
+    outbox.add<SyncItem>(queueKey, { member_id: m.id, at, client_id: newKey() }); cacheSet(lastKey, at)
+    setPending(outbox.list<SyncItem>(queueKey).length)
+    const days = Math.round((new Date(`${m.expires_on}T00:00:00`).getTime() - new Date(`${localToday()}T00:00:00`).getTime()) / 86400000)
+    setView({ kind: 'done', r: { ...base, status: 'ok', days_left: days }, name: m.name })
+  }
+  const offlineMatches = (): Match[] => {
+    const key = digits.replace(/\D/g, '').slice(-9)
+    return (cacheGet<RosterEntry[]>(rosterKey) ?? []).filter((r) => r.k === key).map((r) => ({ id: r.id, name: r.name, member_no: r.no, paid: !!r.exp && r.exp >= localToday(), expires_on: r.exp }))
+  }
+
   const finish = async (m: Match) => {
     setBusy(true)
-    try { const r = await checkIn(m.id, false, 'kiosk'); setView({ kind: 'done', r, name: m.name }) } catch { setView({ kind: 'error' }) } finally { setBusy(false) }
+    try { const r = await checkIn(m.id, false, 'kiosk'); setView({ kind: 'done', r, name: m.name }) }
+    catch (e) { if (isNetworkError(e)) finishOffline(m); else setView({ kind: 'error' }) }
+    finally { setBusy(false) }
   }
   const submit = async () => {
     if (digits.length < 9) return
@@ -43,7 +91,15 @@ export function KioskPage() {
       if (!list.length) setView({ kind: 'none' })
       else if (list.length === 1) await finish(list[0])
       else setView({ kind: 'pick', list })
-    } catch { setView({ kind: 'error' }) } finally { setBusy(false) }
+    } catch (e) {
+      if (!isNetworkError(e)) setView({ kind: 'error' })
+      else {
+        const list = offlineMatches()
+        if (!list.length) setView({ kind: 'none' })
+        else if (list.length === 1) finishOffline(list[0])
+        else setView({ kind: 'pick', list })
+      }
+    } finally { setBusy(false) }
   }
   const press = (k: string) => setDigits((d) => (k === 'del' ? d.slice(0, -1) : d.length >= 13 ? d : d + k))
   const shown = digits.replace(/^(\d{4})(\d{0,3})(\d{0,6}).*/, (_m, a: string, b: string, c: string) => [a, b, c].filter(Boolean).join(' '))
@@ -52,7 +108,7 @@ export function KioskPage() {
     <div className="flex min-h-full flex-col bg-brand text-white">
       <header className="pt-safe flex items-center justify-between gap-3 px-5 pb-3">
         <span className="flex items-center gap-3"><LogoMark className="h-11 w-11 !bg-white/10" /><span className="text-lg font-extrabold">{gym?.name}</span></span>
-        <button type="button" onClick={() => setExit(true)} className="rounded-xl px-3 py-2 text-xs font-bold text-brand-muted hover:bg-white/10">Staff: exit</button>
+        <span className="flex items-center gap-2">{(offline || pending > 0) && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">{offline ? 'Offline: still working' : 'Sending…'}{pending ? ` · ${pending} to send` : ''}</span>}<button type="button" onClick={() => setExit(true)} className="rounded-xl px-3 py-2 text-xs font-bold text-brand-muted hover:bg-white/10">Staff: exit</button></span>
       </header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-10">
         {view.kind === 'type' && (

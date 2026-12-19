@@ -4,8 +4,10 @@ import { useAuth } from '../../auth/AuthProvider'
 import { Icon } from '../../components/icons'
 import { Button, Card, ErrorBox, Field, Input, PageTitle, Select, Textarea } from '../../components/ui'
 import { useToast } from '../../components/toast'
-import { updateGymProfile, updateTemplates } from '../../lib/api'
-import { DEFAULT_TEMPLATES, fillTemplate, joinUrl, patchGym, TEMPLATE_INFO, useGym, type TemplateKey } from '../../lib/gym'
+import { gymNewDoorCode, updateGymProfile, updateTemplates } from '../../lib/api'
+import QRCode from 'qrcode'
+import { useEffect } from 'react'
+import { DEFAULT_TEMPLATES, doorUrl, fillTemplate, joinUrl, patchGym, TEMPLATE_INFO, useGym, type TemplateKey } from '../../lib/gym'
 import { DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../../lib/theme'
 import { ColourPicker } from '../signup/ColourPicker'
 
@@ -31,6 +33,7 @@ export function SettingsPage() {
         </div>
         <p className="mt-3 text-sm">Gym code for staff sign-in: <b className="font-mono text-strong">{gym.slug}</b>. Self check-in tablet: open <Link to="/kiosk" className="font-semibold text-brand underline">Kiosk mode</Link> on a tablet at the door.</p>
       </Card>
+      <DoorCard />
       <TemplatesCard />
       {owner && <Card><h2 className="mb-1 font-bold text-strong">Your SimbaDesk plan</h2><p className="mb-3 text-sm">Plan, payments and limits.</p><Link to="/billing" className="inline-flex min-h-11 items-center gap-2 rounded-[14px] border-[1.5px] border-[#DCE4EF] bg-white px-4 text-sm font-bold text-brand"><Icon name="wallet" className="h-4 w-4" />Plan & billing</Link></Card>}
     </div>
@@ -125,6 +128,36 @@ function TemplatesCard() {
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+/** The poster at the door: members scan it with their phone to check in (also with no network). */
+function DoorCard() {
+  const gym = useGym()!
+  const toast = useToast()
+  const [qr, setQr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const url = doorUrl(gym.door_code)
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 560, color: { dark: '#111827', light: '#FFFFFF' } }).then(setQr, () => setQr('')) }, [url])
+  return (
+    <Card>
+      <h2 className="mb-1 font-bold text-strong">Door check-in poster</h2>
+      <p className="mb-3 text-sm">Print this and stick it at the entrance. Members with the member app scan it to check in. Send a member their app from their page (“Send … the member app”).</p>
+      <div className="print-area mx-auto flex max-w-xs flex-col items-center rounded-2xl border-2 border-brand p-5 text-center">
+        <p className="text-lg font-black text-strong">{gym.name}</p>
+        <p className="text-sm font-bold text-brand">Scan to check in</p>
+        {qr && <img src={qr} alt="Door check-in QR code" className="my-3 h-56 w-56" />}
+        <p className="text-xs">or type the code in your member app</p>
+        <p className="font-mono text-3xl font-black tracking-[0.25em] text-strong">{gym.door_code}</p>
+      </div>
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" loading={busy} onClick={async () => {
+          if (!window.confirm('Make a new door code? The old poster stops working, so print the new one.')) return
+          setBusy(true); try { patchGym({ door_code: await gymNewDoorCode() }); toast.ok('New door code made. Print the new poster.') } catch { toast.fail('Could not change the code. Try again.') } finally { setBusy(false) }
+        }}>New code</Button>
+        <Button variant="secondary" onClick={() => window.print()}><Icon name="printer" className="h-4 w-4" />Print poster</Button>
+      </div>
     </Card>
   )
 }

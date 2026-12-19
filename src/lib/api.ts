@@ -86,6 +86,23 @@ export async function paymentTotals(from: string, to: string) {
 
 // ------------------------------------------------------------- check-ins
 export const checkIn = (memberId: string, force = false, method: 'desk' | 'kiosk' = 'desk') => rpc<CheckinResult>('check_in', { p_member: memberId, p_force: force, p_method: method })
+// ---- offline door tablet and the members' app ----
+export interface RosterEntry { id: string; k: string; name: string; no: number; exp: string | null }
+export const kioskRoster = () => rpc<RosterEntry[]>('kiosk_roster')
+export interface SyncItem { member_id: string; at: string; client_id: string }
+export const checkinSync = (items: SyncItem[]) => rpc<(CheckinResult & { client_id: string })[]>('checkin_sync', { p_items: items })
+export const memberAppLink = (memberId: string) => rpc<string>('member_app_link', { p_member: memberId })
+export const gymNewDoorCode = () => rpc<string>('gym_new_door_code')
+export interface MemberCard {
+  today: string
+  door_hash: string
+  gym: { name: string; slug: string; brand_color: string; brand_color_2: string | null; phone: string | null; address: string | null; city: string | null; opening_hours: string | null; currency: string; timezone: string }
+  member: { full_name: string; member_no: number; expires_on: string | null; last_plan: string | null; visits: number; last_checkin_at: string | null; joined_on: string }
+  recent: string[]
+}
+export const memberApp = (token: string) => rpc<MemberCard>('member_app', { p_token: token })
+export const memberAppCheckin = (token: string, door: string, at?: string, client?: string) =>
+  rpc<CheckinResult>('member_app_checkin', { p_token: token, p_door: door, p_at: at ?? null, p_client: client ?? null })
 export const kioskFind = (phone: string) => rpc<{ id: string; name: string; member_no: number; paid: boolean; expires_on: string | null }[]>('kiosk_find', { p_phone: phone })
 export const checkinsOn = async (date: string) =>
   unwrap(await supabase.from('checkins').select('id,member_id,checked_in_at,local_date,method,unpaid,members(full_name,member_no)').eq('local_date', date).order('checked_in_at', { ascending: false }).limit(200)) as unknown as Checkin[]

@@ -36,7 +36,7 @@ export interface PaymentInput {
 }
 
 export interface Checkin { id: number; member_id: string; checked_in_at: string; local_date: string; method: 'desk' | 'kiosk'; unpaid: boolean; members?: { full_name: string; member_no: number } | null }
-export interface CheckinResult { status: 'ok' | 'already' | 'expired' | 'no_membership'; member: string; member_no: number; expires_on: string | null; paid: boolean; visits?: number; days_left?: number | null; at?: string }
+export interface CheckinResult { status: 'ok' | 'already' | 'expired' | 'no_membership' | 'wrong_door' | 'gym_locked' | 'synced' | 'too_old' | 'archived' | 'member_not_found'; member: string; member_no: number; expires_on: string | null; paid: boolean; visits?: number; days_left?: number | null; at?: string }
 
 export type LeadStatus = 'new' | 'contacted' | 'trial_booked' | 'trial_done' | 'joined' | 'lost'
 export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = { new: 'New', contacted: 'Contacted', trial_booked: 'Trial booked', trial_done: 'Trial done', joined: 'Joined', lost: 'Not interested' }
